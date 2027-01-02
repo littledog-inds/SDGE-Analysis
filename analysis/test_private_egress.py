@@ -846,7 +846,7 @@ MOVERS_FLOOR = frozenset({
 # impossible without the other.
 # ===========================================================================
 DECLARED_IGNORE_PATHS = ("private/1-raw-data", "private/verify", "private/household.yaml")
-DECLARED_SUBTREES = ("electric-bills", "sdge-downloads-20261022", "gas-bills", "caiso_raw", "service-telemetry")
+DECLARED_SUBTREES = ("electric-bills", "sdge-downloads-20261022", "gas-bills", "caiso_raw", "service-telemetry", "energy-observatory")
 DECLARED_LEAVES = (
     "private/household.yaml",
     "private/verify/usage.csv",
@@ -864,6 +864,7 @@ DECLARED_LEAVES = (
     "private/1-raw-data/service-telemetry/eagle.csv",
     "private/1-raw-data/service-telemetry/generation.csv",
     "private/1-raw-data/service-telemetry/weather.csv",
+    "private/1-raw-data/energy-observatory/v1.json",
 )
 
 _RE_UNCOMMITTABLE = re.compile(r'^_require_uncommittable\s+"([^"]+)"', re.M)
@@ -890,7 +891,7 @@ def _shell_fixed_snapshot(text):
         text)
     assert guarded, "the conditional fixed-file destination loop could not be found"
     appends = re.findall(r'^\s*_dst_leaves\[\$\{#_dst_leaves\[@\]\}\]=', text, re.M)
-    assert len(appends) == 2, (
+    assert len(appends) == 3, (
         "the leaf append sites changed; classify each glob or fixed-file loop before comparing paths")
     flag, variable, prefix = guarded.groups()
     declaration = re.search(r'^' + re.escape(variable) + r'="([^"\n]+)"$', text, re.M)
@@ -898,24 +899,39 @@ def _shell_fixed_snapshot(text):
     files = shlex.split(declaration.group(1))
     assert files and len(files) == len(set(files))
     assert all(re.fullmatch(r'[\w.-]+', name) for name in files), files
-    # Find the function whose body uses the SAME fixed-file list. Other copy
-    # helpers precede it, so selecting the first _copy_* function is too broad.
+    single = re.search(
+        r'if \[ "\$(\w+)" = 1 \]; then\s+'
+        r'_dst_leaves\[\$\{#_dst_leaves\[@\]\}\]="\$DST_REAL/(private/1-raw-data/[\w-]+)/([\w.-]+)"\s+fi',
+        text)
+    assert single, "the conditional single-file guard is missing"
+    one_flag, one_prefix, filename = single.groups()
+    # Both branches pass their guarded filenames to the same copy helper.
     copies = [(name, body) for name, body in re.findall(
         r'^(_copy_\w+)\(\) \{[^\n]*\n(.*?)^\}', text, re.M | re.S)
-        if f'for file in ${variable}; do' in body]
-    assert len(copies) == 1, f"the fixed-file copy loop no longer uses {variable} once"
+        if 'for file in $2; do' in body]
+    assert len(copies) == 1
     function, body = copies[0]
-    assert 'cp -P -- "$SRC/private/1-raw-data/$sub/$file" "$_STAGE_RAW/$sub/$file"' in body, (
-        "the fixed-file copy loop no longer writes the guarded relative paths")
-    subtree = prefix.removeprefix("private/1-raw-data/")
-    assert prefix == f"private/1-raw-data/{subtree}" and "/" not in subtree
-    assert re.search(r'if \[ "\$' + re.escape(flag) + r'" = 1 \]; then\s+'
-                     + re.escape(function) + r' "' + re.escape(subtree) + r'"\s+fi', text), (
-        "the fixed-file copies no longer use the destination loop's condition and subtree")
-    assert f'_telemetry="$SRC/{prefix}"' in text
-    assert 'if [ -e "$_telemetry" ] || [ -L "$_telemetry" ]; then' in text
-    assert f'  {flag}=1' in text
-    return subtree, [f"{prefix}/{name}" for name in files]
+    assert 'local sub="$1" file' in body
+    assert 'cp -P -- "$SRC/private/1-raw-data/$sub/$file" "$_STAGE_RAW/$sub/$file"' in body
+    assert 'for _sub in service-telemetry energy-observatory; do' in text
+    assert '_folder="$SRC/private/1-raw-data/$_sub"' in text
+    assert 'if [ "$_sub" = service-telemetry ]; then' in text
+    assert 'if [ -e "$_folder" ] || [ -L "$_folder" ]; then' in text
+    assert '_telemetry="$SRC/private/1-raw-data/$1"' in text
+    assert 'files="$2"' in text and 'for _file in $files; do' in text
+    assert len(re.findall(r'^\s*' + re.escape(function) + r' ', text, re.M)) == 2
+    result = {}
+    for condition, path, arg, names in (
+            (flag, prefix, f'"${variable}"', files),
+            (one_flag, one_prefix, filename, [filename])):
+        subtree = path.removeprefix("private/1-raw-data/")
+        assert path == f"private/1-raw-data/{subtree}" and "/" not in subtree
+        assert re.search(r'if \[ "\$' + re.escape(condition) + r'" = 1 \]; then\s+'
+                         + re.escape(f'{function} "{subtree}" {arg}') + r'\s+fi', text)
+        assert f'_check_snapshot "$_sub" {arg}\n      {condition}=1' in text
+        assert f'[ "${condition}" != 1 ] || _scanned_subtrees="$_scanned_subtrees {subtree}"' in text
+        result[subtree] = [f"{path}/{name}" for name in names]
+    return result
 
 
 def _shell_write_set(text, source=None):
@@ -929,15 +945,15 @@ def _shell_write_set(text, source=None):
     loop = _RE_LEAF_GLOB_LOOP.search(text)
     assert loop, "stage-private-data.sh: the leaf-glob loop could not be found"
     globs = sorted({f"private/1-raw-data/{g}" for g in _RE_LEAF_GLOB.findall(loop.group(1))})
-    subtree, fixed = _shell_fixed_snapshot(text)
+    snapshots = _shell_fixed_snapshot(text)
     if source is not None:
         # These agreement sources already passed the shell's source guard:
         # gas-bills presence matches has_gas, while CAISO also needs a day file.
         raw = pathlib.Path(source) / "private" / "1-raw-data"
         subtrees = [s for s in subtrees if (raw / s).is_dir()
                     and (s != "caiso_raw" or any((raw / s).glob("caiso_co2_*.csv")))]
-        if not (raw / subtree).exists() and not (raw / subtree).is_symlink():
-            fixed = []
+        snapshots = {k: v for k, v in snapshots.items() if k in subtrees}
+    fixed = [leaf for group in snapshots.values() for leaf in group]
     return ignore, subtrees, leaves + globs + fixed
 
 
@@ -974,10 +990,10 @@ def _synthetic_src(td, telemetry=False):
     (raw / "superseded").mkdir()
     (raw / "superseded" / "Electric_15_Minute_study.csv").touch()
     if telemetry:
-        subtree, leaves = _shell_fixed_snapshot(SCRIPT.read_text())
-        (raw / subtree).mkdir()
-        for rel in leaves:
-            (src / rel).touch()
+        for subtree, leaves in _shell_fixed_snapshot(SCRIPT.read_text()).items():
+            (raw / subtree).mkdir()
+            for rel in leaves:
+                (src / rel).touch()
     return src
 
 
@@ -1303,7 +1319,7 @@ def _python_verdict(root, src, env=None):
     # fourth managed path arrives correctly classified.
     dirs = [p for p in ignore if p not in leaves]
     # The parser applies the same source conditions to subtrees AND fixed
-    # leaves. An absent optional snapshot must not gain a six-file write set.
+    # leaves. An absent optional snapshot must not gain a seven-file write set.
     recursive = [f"private/1-raw-data/{s}" for s in subtrees]
     try:
         if env is None:
@@ -1357,7 +1373,7 @@ class DestCase:
         # to what it was testing. Called in a `finally`, so a case that raises
         # mid-way still hands the tree back.
         self.teardown = teardown    # (dest) -> None, or None
-        self.telemetry = telemetry  # add the optional six-file synthetic source
+        self.telemetry = telemetry  # add the optional seven-file synthetic source
         # Every builder takes (td, worktree_or_None); the ones that need a real
         # worktree name that second parameter `wt` and the ones that do not name
         # it `_wt`. Exact equality, not a substring test: a rename that silently
@@ -1608,10 +1624,10 @@ def _directory_where_a_file_belongs(td, wt):
     return wt, None
 
 
-def _telemetry_destination(name, kind):
+def _telemetry_destination(name, kind, subtree="service-telemetry"):
     """A fixed snapshot slot with the requested wrong kind or unsafe inode."""
     def build(td, wt):
-        snapshot = wt / "private" / "1-raw-data" / "service-telemetry"
+        snapshot = wt / "private" / "1-raw-data" / subtree
         snapshot.mkdir(parents=True)
         leaf = snapshot / name
         if kind == "directory":
@@ -1765,7 +1781,7 @@ TABLE = [
              "there",
              probe=("private/household.yaml", "file"), single="special_file"),
     DestCase("a registered worktree with the fixed snapshot", _registered_worktree,
-             None, "the optional snapshot must stage all six ordinary files",
+             None, "the optional snapshot must stage all seven ordinary files",
              probe=("private/1-raw-data/service-telemetry/manifest.json", "file"),
              single=None, telemetry=True),
     *[DestCase(f"a directory in the snapshot {name} slot",
@@ -1775,6 +1791,11 @@ TABLE = [
                single="special_file", telemetry=True)
       for name in ("manifest.json", "meter.csv", "mirror.csv", "eagle.csv",
                    "generation.csv", "weather.csv")],
+    DestCase("a directory in the observatory snapshot slot",
+             _telemetry_destination("v1.json", "directory", "energy-observatory"),
+             "special_file", "only an ordinary file may hold the export",
+             probe=("private/1-raw-data/energy-observatory/v1.json", "file"),
+             single="special_file", telemetry=True),
     DestCase("a symlink inside the fixed snapshot",
              _telemetry_destination("meter.csv", "symlink"), "symlink_under",
              "the optional snapshot gets the same recursive link guard as the other staged trees",
@@ -7065,7 +7086,7 @@ def case_the_fixed_snapshot_census_detects_file_and_loop_drift():
                  "generation.csv", "weather.csv"):
         assert f"private/1-raw-data/service-telemetry/{name}" in _shell_write_set(text)[2], (
             f"the census misses the fixed snapshot input {name}")
-    changed = text.replace('weather.csv"\n_telemetry=',
+    changed = text.replace('weather.csv"\nSTAGE_OBSERVATORY=',
                            'weather.csv future.csv"\n_telemetry=', 1)
     assert changed != text
     assert "private/1-raw-data/service-telemetry/future.csv" in _shell_write_set(changed)[2]
@@ -7078,7 +7099,10 @@ def case_the_fixed_snapshot_census_detects_file_and_loop_drift():
     for old, new in (
             ('for _file in $_SERVICE_TELEMETRY_FILES; do\n    _dst_leaves',
              'for _file in $_OTHER_FILES; do\n    _dst_leaves'),
-            ('for file in $_SERVICE_TELEMETRY_FILES; do\n    cp -P',
+            ('_copy_service_telemetry "energy-observatory" v1.json',
+             '_copy_service_telemetry "energy-observatory" v2.json'),
+            ('_check_snapshot "$_sub" v1.json', '_check_snapshot "$_sub" v2.json'),
+            ('for file in $2; do\n    cp -P',
              'for file in $_OTHER_FILES; do\n    cp -P'),
             ('"$_STAGE_RAW/$sub/$file"', '"$_STAGE_RAW/$sub/other.csv"'),
             ('for _leaf in "${_dst_leaves[@]}"; do',
@@ -7123,13 +7147,18 @@ def _check_shell_write_set(text):
 def case_the_agreement_table_covers_the_optional_fixed_snapshot():
     """Keep source absence, source presence, and every fixed file in scope."""
     text = SCRIPT.read_text()
-    subtree, fixed = _shell_fixed_snapshot(text)
-    for present in (False, True):
+    snapshots = _shell_fixed_snapshot(text)
+    fixed = {leaf for group in snapshots.values() for leaf in group}
+    for present in (set(), set(snapshots), *({name} for name in snapshots)):
         with tempfile.TemporaryDirectory() as td:
-            src = _synthetic_src(td, telemetry=present)
+            src = _synthetic_src(td)
+            for subtree in present:
+                (src / "private/1-raw-data" / subtree).mkdir()
+                for rel in snapshots[subtree]:
+                    (src / rel).touch()
             _, subtrees, leaves = _shell_write_set(text, source=src)
-            assert (subtree in subtrees) == present
-            assert set(leaves).intersection(fixed) == (set(fixed) if present else set())
+            assert set(subtrees).intersection(snapshots) == present
+            assert set(leaves) & fixed == {rel for key in present for rel in snapshots[key]}
     rows = [row for row in TABLE if row.telemetry]
     refused_leaves = {row.probe[0] for row in rows
                       if row.expect == "special_file" and row.probe}
@@ -7137,7 +7166,7 @@ def case_the_agreement_table_covers_the_optional_fixed_snapshot():
         "every fixed file needs its own directory-in-a-file-slot agreement fixture")
     assert {row.expect for row in rows} >= {None, "special_file", "symlink_under", "hardlink_under"}
     assert any(not row.telemetry and row.expect is None for row in TABLE)
-    return "optional source absence/presence and all six file slots stay in the mandatory agreement table"
+    return "optional source absence/presence and all seven file slots stay in the mandatory agreement table"
 
 
 @case
@@ -7260,8 +7289,8 @@ def _run_one_table_case(tc, td, src, dest, env, bad):
     """
     shell = _shell_verdict(_run_shell(src, dest, cwd=td, env=env))
     if shell is None and tc.telemetry:
-        _, fixed = _shell_fixed_snapshot(SCRIPT.read_text())
-        for rel in fixed:
+        snapshots = _shell_fixed_snapshot(SCRIPT.read_text())
+        for rel in (leaf for group in snapshots.values() for leaf in group):
             assert (pathlib.Path(dest) / rel).is_file(), f"the accepted run did not stage {rel}"
             assert (pathlib.Path(dest) / rel).read_bytes() == (pathlib.Path(src) / rel).read_bytes()
     saved = dict(os.environ)
