@@ -10914,6 +10914,7 @@ At least the water heater uses the non-heating g	Gas cooking, a clothes dryer, o
 At least the water heater uses the non-heating g	Private equipment-photo detail does not establish a reportable answer under this project's privacy rules.
 At the central installed-cost estimate, modeled 	Gas cooking alongside a dryer may leave still less water-heater use, with longer payback or no payback.
 At the central installed-cost estimate, modeled 	These cases do not bound the true result.
+At the recorded times, 177 kWh of otherwise mova	Timing alone cannot tell us how much energy the car drew in each interval or whether it could wait until midnight.
 At the separate high-output settings, the generi	Its advertised equipment-only cost is $6,199.
 At the separate high-output settings, the generi	Its advertised equipment-only cost is $7,999.
 At the unverified 100%-floor share and central U	At the unverified 100%-floor share and central UEF 3.88, a heat-pump water heater adds 550 kWh/yr.
@@ -11093,6 +11094,7 @@ Historical fixed charges change modeled cost by 	Every audited period billed the
 Holding 1.00 kW across the entire year gives a m	Agreement does not independently check those shared inputs.
 Holding 1.00 kW across the entire year gives a m	Both use the same meter series, constant-floor assumption, and analysis/rates.py rates.
 Home 13.5 kWh + Panels + portable battery; no ex	Home 13.5 kWh + Panels + portable battery; no extra credit
+How much charging can move? When the model shift	When the model shifts only the intervals that overlap home charging records, the EV saving falls to $727/yr.
 Hypothetical credit	Hypothetical credit
 Hypothetical credit	Hypothetical credit
 Hypothetical credit	Hypothetical credit
@@ -11139,10 +11141,13 @@ Larger additions can use a separate eligible tar	That status has a pre-settlemen
 Larger additions can use a separate eligible tar	Whether exceeding the limit ends the existing array's NEM 2.0 status is not determined.
 Lifetime payback (§11): The model multiplies eac	That value comes from a no-solar counterfactual using the recent SAM hourly load and NEM netting.
 Lifetime payback (§11): The model multiplies eac	The model calculates no uncertainty interval for crossover dates.
+Line voltage. The longer record covers 121 days 	They cannot establish continuous voltage or lost solar production.
 Low-import days measured selection: 14 days with	Occupancy is not established.
 Low-import days measured selection: 14 days with	This summarizes the same utility meter series; it does not measure unattended load.
 Matched panel returns: each battery with and wit	Matched panel returns: each battery with and without new PV
 Measure a selected appliance before applying who	Measure a selected appliance before applying whole-meter savings to an appliance-only connection.
+Measured records and meter estimates. The cars a	Every detected session overlaps a record, but 106 records have no detected session.
+Measured records and meter estimates. The cars a	The model never adds those records to the meter.
 Midday exports earn little. Since the 2026 TOU c	The lower surplus credit does not apply here (§8).
 Mileage and the two charging records cover diffe	The estimate uses published gasoline prices and fleet fuel economy, plus an assumed Supercharging price.
 Mileage and the two charging records cover diffe	The records do not establish a total charging cost for one matched year.
@@ -11158,6 +11163,9 @@ Modeled hardware-only battery payback before and	Installed payback is not determ
 Modeled hardware-only battery payback before and	Modeled hardware-only battery payback before and after the free change, at an estimated price.
 Modeled hardware-only battery payback before and	Price-aware controls need checks (~8.7 yr evening-only on the load before the change)
 Modeled pre-settlement NEM 2.0 value is $2,093–2	Modeled pre-settlement NEM 2.0 value is $2,093–2,440/yr; overnight grid power runs 290 kg CO₂/yr dirtier than midday for the same load
+Modeled reductions in the annual balance before 	Modeled reductions in the annual balance before settlement at June 2026 rates.
+Modeled reductions in the annual balance before 	The battery column counts only the extra saving from a 13.5 kWh Powerwall 3 after the schedule change.
+Modeled savings. The second row allows a detecte	All rows assume full compliance with no departure deadline.
 Monthly savings equal the starting equipment's m	Asterisks mark the partial first and last months; neither is annualized.
 Monthly savings equal the starting equipment's m	The two bars show separate extra-export-credit assumptions.
 More solar? Defer the purchase. The 10.05 kW arr	Original capacity and remaining conventional rooftop headroom are not determined.
@@ -11261,6 +11269,7 @@ Package savings start with the free EV schedule 	No federal ITC enters the model
 Package savings start with the free EV schedule 	SGIP is not assumed.
 Package savings start with the free EV schedule 	Simple paybacks exclude discounting and escalation, so an escalation assumption does not change them.
 Package savings start with the free EV schedule 	The escalation scenarios in §13 grow annual savings instead, and each rate there is assumed.
+Panel output. On each of 362 complete days, the 	Daily totals cannot tell us whether an inverter clipped a midday peak.
 Panel space is a separate blocker. The panel has	The furnace heat pump reuses the AC circuit and frees no space.
 Panel space is a separate blocker. The panel has	The gas water heater has no existing 240 V circuit to reuse.
 Panel-only subtotal payback	Panel-only subtotal payback
@@ -11316,6 +11325,7 @@ Quiet-night floor method (usage evidence): analy	The gate records behavior witho
 Quiet-night load: its cost and evidence limits	Quiet-night load: its cost and evidence limits
 Quiet-night load: selection, annual cost and exc	Quiet-night load: selection, annual cost and excluded savings
 Record the criteria before the schedule change. 	Dollar comparisons need matched usage, weather, and rate assumptions:
+Recorded times only	Recorded times only
 Refresh after a new tariff takes effect or new u	Refresh after a new tariff takes effect or new usage and bill evidence arrives; the dates above are check reminders, not an exhaustive schedule.
 Remaining headroom under the tariff's expansion 	Remaining headroom under the tariff's expansion allowance is not determined, and neither is whether the priced 1 kW fits within it.
 Remaining headroom under the tariff's expansion 	Whether exceeding the allowance ends the existing array's tariff treatment is also not determined.
@@ -11353,6 +11363,7 @@ Site limit. The 60 A battery breaker is 45 A ove	Site limit.
 Site limit. The 60 A battery breaker is 45 A ove	The breaker-position test is not determined.
 Site limit. The 60 A battery breaker is 45 A ove	The record lists four alternative connections and prices none.
 Solar/load data: The sources are Enphase SAM 876	The records do not establish sensor independence.
+Source: energy-observatory comparison. SDG&E met	The supplemental solar intervals mix estimates with readings from Sense and cover only part of the year.
 Source: portable solar and storage artifact, cha	Actual cost and actual payback remain unknown.
 Sources for the comparison, operating accounts a	The study states the connection and source limits.
 Specific yield: 1,653 kWh/kW/yr · capacity facto	Specific yield: 1,653 kWh/kW/yr · capacity factor ~18.9%; component health remains undetermined
@@ -12587,6 +12598,7 @@ s0	At 800 W, two Stream Ultra X units with panels s	$998.96 $3,907 $903.38 $95.5
 s0	Battery comparisons use different starting cases	$2,406 $2,339 $14,500 6.2yr
 s0	Fix EV charging timing. Moving all of it to supe	$813 100% $670 80% 80% 1,883kWh 516kWh 1,367kWh 13,706kWh 25% $482
 s0	Free win: fully super-off-peak EV charging (sess	100%
+s0	How much charging can move? When the model shift	$727 $756 $813
 s0	Larger additions can use a separate eligible tar	$2,092.69 $2,439.65
 s0	Modeled hardware-only battery payback before and	8.7yr
 s0	More solar? Defer the purchase. The 10.05 kW arr	10.05kW 60% 63%
@@ -13111,16 +13123,34 @@ s8	The model prices exports hour by hour. An export	22.7¢ 25.5¢
 s8	The range reflects when this array exports: 64.9	64.9% 29.4% 46¢ 50¢ 5.7% 56¢ 85¢
 s8	This home's original interconnected capacity is 	1kW
 s8	Those exports total 9,974 kWh/yr. Most of those 	9,974kWh 63%
+s9	$2,339	$2,339
+s9	$2,366	$2,366
+s9	$2,376	$2,376
+s9	$3,102	$3,102
+s9	$3,122	$3,122
+s9	$3,152	$3,152
+s9	$727	$727
+s9	$756	$756
+s9	$813	$813
+s9	1,706 kWh	1,706kWh
+s9	1,770 kWh	1,770kWh
+s9	1,883 kWh	1,883kWh
 s9	561 EV charging sessions detected; a quiet-night	8,760kWh $3,060
 s9	An archived Wall Connector record provides a sho	20days 94.6% 7%
 s9	An archived record compares 708.9 kWh from the w	708.9kWh 706.1kWh 99.6% 2.4kWh
+s9	At the recorded times, 177 kWh of otherwise mova	177kWh
 s9	Both figures are compliance scenarios. The model	1,883.3kWh 17.5hours 1,077.7kWh 12hours 21.2kWh 24hours
 s9	Collected production and weather history needs a	0.15%
 s9	Driving those miles at the US on-road fleet aver	$4.65 $6,756 $3,612 $1,730 $4,442
 s9	EV detection finds 1,253 kWh across 50 sessions 	1,253kWh
 s9	EV-TOU-5 wins this separate on-peak-only, interv	$1.16 $6,319 $2,785
+s9	Line voltage. The longer record covers 121 days 	121days 35days 93.2%
 s9	Low-import days measured selection : 14 days wit	14days 15.8kWh 63.6kWh
+s9	Measured records and meter estimates. The cars a	13,557kWh 13,706kWh
+s9	Modeled payback. Two daily corrections add 2.279	2.279kWh $39,687 $39,725
+s9	Modeled reductions in the annual balance before 	13.5kWh
 s9	No aligned 2024 hourly shape is available to che	470kWh 26kWh 30kWh 480kWh
+s9	Panel output. On each of 362 complete days, the 	90.1% 106.5%
 s9	Representative-year caveat measured : Jan–Jun wh	10.8% 12,534kWh
 s9	Supercharging shift estimated : 1,300 kWh/yr sup	1,300kWh $0.45 12.5¢ 32.5¢ $423
 s9	Tesla Charge Stats covers August 2025 to July 20	12,828kWh 13,723kWh
