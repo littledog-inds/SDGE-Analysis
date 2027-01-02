@@ -7,7 +7,7 @@ and [public data files](../data/) reveal together about one household.
 It considers which outside records could link those details to the household.
 The review changes no data or generator.
 
-The review covers every tracked file under `data/` (66 files, `git ls-files data`), the
+The review covers every tracked file under `data/` (67 files, `git ls-files data`), the
 inlined `const D = {...}` block in `index.html`, the report prose, `README.md`,
 `TECHNICAL.md`, `GLOSSARY.md` and `household.example.yaml`. For each data file it records:
 
@@ -96,6 +96,7 @@ decision; the tier vocabulary does not settle it.
 | `cleaning_study_peaks_2024.csv` | Daily, 60 days | Yes | Daily peak watts around the cleaning | `report_tokens.py` |
 | `soiling_production.csv` | Archived rain study, 365 rows | Yes | Both public production series and daily mean air temperature. Of these rows, 125 precede the model year and 240 overlap it. | `soiling_analysis.py`, `gross_import_decomposition.py`, tests |
 | `soiling_results.json` | Events | Yes: cleaning date, rain-event start and end dates | The date the array was cleaned | `soiling_analysis.py`, `uncertainty_propagation.py`, `gross_import_decomposition.py` |
+| `observatory.json` | Annual and study totals, modeled payback dates | No individual sessions or sample times | The digest links an identical private export. Annual EV energy, panel spread and voltage range describe this household | `observatory.py`, report |
 | `service_voltage.json` | Daily coverage rows, 89 days; voltage distributions | Yes | Per-day sample counts for each collector (which days each device reported); service voltage percentiles by generation bin | `service_voltage.py`, tests |
 | `dsgs_vpp_backtest.json` | Event hours, 46 rows in the archived study year | Yes, date and hour | Modeled battery state and discharge in each event hour. The battery is hypothetical; the discharge is bounded by measured load in that hour | `dsgs_vpp_backtest.py`, tests |
 | `nbc_bill_reconciliation.json` | 15 reconciled periods, 16 excluded periods, 3 daylight-saving dates and 5 unbilled days immediately after the audit year | Yes | Period start and end, interval-row counts, kWh per period; SHA-256 and byte size of each raw input file | `nbc_bill_reconciliation.py`, `rates.py`, `irreducible_bill.py` |

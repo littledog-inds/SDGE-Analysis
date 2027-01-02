@@ -161,6 +161,10 @@ MANIFEST = {
     # read no file and open no socket, which is what this role asserts.
     "fetch_caiso_days.py": "library",
     "export_observatory.py": "library",
+    "observatory_ev.py": "library",
+    "observatory_solar.py": "library",
+    "observatory_telemetry.py": "library",
+    "observatory.py": "generator",
     "coverage_runner.py": "library",
     "behavior_rebuild.py": "generator",
     "battery_dispatch_policies.py": "generator",
@@ -266,6 +270,7 @@ OWNS = {
     # convention as threeway_production_validation.py/quiet_night_floor.py
     "marginal_capacity_value.py":   [("data", "marginal_capacity_value.json")],
     "portable_solar_storage.py":    [("data", "portable_solar_storage.json")],
+    "observatory.py": [("data", "observatory.json")],
     "portable_equipment.py":        [("data", "portable_equipment.json")],
     # writes directly into ROOT/data via its own repo_root() walk-up, same
     # convention as threeway_production_validation.py/quiet_night_floor.py
@@ -631,6 +636,7 @@ NEEDS_PRIVATE_ARCHIVE = {
                                    "and monitoring reconciliation inherited from "
                                    "marginal_capacity_value.py; the shared synthetic "
                                    "fixture cannot satisfy those evidence checks"),
+    "observatory.py": "the private, versioned energy-observatory export, utility meter and SAM files",
     "portable_equipment.py": ("the staged usage.csv and SAM 8760 pair (samA.csv/"
                               "samB.csv), with canonical portable-study production "
                               "tie-outs; dated equipment prices alone cannot replace "

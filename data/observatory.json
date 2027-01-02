@@ -1,0 +1,194 @@
+{
+  "ev": {
+    "by_source": {
+      "battery": {
+        "kwh": 0.0,
+        "sessions": 0
+      },
+      "charger": {
+        "kwh": 47.45,
+        "sessions": 2
+      },
+      "list": {
+        "kwh": 13509.99,
+        "sessions": 686
+      }
+    },
+    "detector_kwh": 13705.73,
+    "detector_sessions": 561,
+    "policy": "value",
+    "recorded_kwh": 13557.44,
+    "recorded_sessions": 688,
+    "scenarios": {
+      "all": {
+        "battery_marginal_usd": 2339.3,
+        "combined_usd": 3152.31,
+        "moved_kwh": 1883.28,
+        "saved_usd": 813.01
+      },
+      "plus_15m": {
+        "battery_marginal_usd": 2366.02,
+        "combined_usd": 3121.68,
+        "moved_kwh": 1770.19,
+        "saved_usd": 755.67,
+        "unmatched_detector_kwh": 160.76,
+        "unmatched_movable_kwh": 113.09,
+        "unmatched_recorded_kwh": 429.38,
+        "unmatched_records": 105,
+        "unmatched_sessions": 0
+      },
+      "strict": {
+        "battery_marginal_usd": 2375.54,
+        "combined_usd": 3102.28,
+        "moved_kwh": 1706.04,
+        "saved_usd": 726.74,
+        "unmatched_detector_kwh": 280.65,
+        "unmatched_movable_kwh": 177.24,
+        "unmatched_recorded_kwh": 430.4,
+        "unmatched_records": 106,
+        "unmatched_sessions": 0
+      }
+    }
+  },
+  "meter": {
+    "combined_intervals": 4,
+    "intervals": 35040,
+    "matched_local_slots": 35036
+  },
+  "panels": {
+    "basis": "Each panel's median daily yield as a percentage of the same-day median of the other panels. Only complete days with positive peer medians count. Daily energy alone cannot establish a fault, shading or inverter clipping.",
+    "comparison_days": 362,
+    "complete_days": 362,
+    "highest_median_peer_pct": 106.5,
+    "lowest_median_peer_pct": 90.14,
+    "missing_days": 3,
+    "panel_count": 30,
+    "panel_days": 10860,
+    "panels_median_below_90pct": 0,
+    "partial_days": 0
+  },
+  "schema": 1,
+  "snapshot_sha256": "215d0b6d707b79d9eafb9856816379ed10db0f17669cd9c5961a6193cbbb9fb7",
+  "solar": {
+    "corrected_cumulative_usd": 39725,
+    "gross_recovery": {
+      "cases_compared": 6,
+      "crossing_date_earliest": "2026-02-27",
+      "crossing_date_latest": "2026-07-19",
+      "crossing_date_spread_days": 142,
+      "data_through": "2026-11-25",
+      "every_case_reaches_gross_cost": true,
+      "margin_usd_max": 4199,
+      "margin_usd_min": 1874,
+      "recovery_date_established": false,
+      "rule": "recovery_date_established is true only when every stored case reaches the gross cost on a dated day, those days lie within 1 day of each other, and the smallest margin is at least the value of the last 7 days of production at the current-structure blended $/kWh (smallest_margin_is_thin is false)",
+      "smallest_margin_is_thin": false,
+      "target_usd": 37845,
+      "thin_margin_days": 7,
+      "thin_margin_usd": 69
+    },
+    "model_year_correction_kwh": 2.279,
+    "model_year_corrections": 2,
+    "model_year_delta_kwh": 2.279,
+    "modeled_gross_date": "2026-07-19",
+    "modeled_net_itc_date": "2024-09-22",
+    "published_cumulative_usd": 39687,
+    "years": [
+      {
+        "corrected_kwh": 17406,
+        "correction_kwh": 23.47,
+        "delta_kwh": 33,
+        "published_kwh": 17373,
+        "raw_kwh": 17383,
+        "year": 2020
+      },
+      {
+        "corrected_kwh": 17421,
+        "correction_kwh": 26.165,
+        "delta_kwh": 0,
+        "published_kwh": 17421,
+        "raw_kwh": 17395,
+        "year": 2021
+      },
+      {
+        "corrected_kwh": 17752,
+        "correction_kwh": 3.236,
+        "delta_kwh": 3,
+        "published_kwh": 17749,
+        "raw_kwh": 17749,
+        "year": 2022
+      },
+      {
+        "corrected_kwh": 15584,
+        "correction_kwh": 17.294,
+        "delta_kwh": 14,
+        "published_kwh": 15570,
+        "raw_kwh": 15567,
+        "year": 2023
+      },
+      {
+        "corrected_kwh": 16750,
+        "correction_kwh": 73.903,
+        "delta_kwh": 96,
+        "published_kwh": 16654,
+        "raw_kwh": 16676,
+        "year": 2024
+      },
+      {
+        "corrected_kwh": 16471,
+        "correction_kwh": 3.446,
+        "delta_kwh": -38,
+        "published_kwh": 16509,
+        "raw_kwh": 16467,
+        "year": 2025
+      },
+      {
+        "corrected_kwh": 15892,
+        "correction_kwh": 2.279,
+        "delta_kwh": 2,
+        "published_kwh": 15890,
+        "raw_kwh": 15890,
+        "year": 2026
+      }
+    ]
+  },
+  "solar_intervals": {
+    "sense": {
+      "dates": 96,
+      "intervals": 5031,
+      "kwh": 4739.632
+    },
+    "worked-out": {
+      "dates": 172,
+      "intervals": 8704,
+      "kwh": 7849.59
+    }
+  },
+  "source_revision": "24160e81b7838e04bdb64b4ff302053e542c178a",
+  "voltage": {
+    "basis": "Line voltage only. Gateway and mirror share a sensor. Filtered five-minute samples cannot establish sustained voltage, compliance or solar losses.",
+    "coverage_pct": 93.2,
+    "days_after_prior_window": 35,
+    "excluded_mirror_samples": 49,
+    "first_local_date": "2026-07-25",
+    "last_local_date": "2026-11-25",
+    "line_days": 121,
+    "max_v": 249.8,
+    "median_v": 244.4,
+    "min_v": 237.6,
+    "mirror_samples": 1650,
+    "outside_samples": 0,
+    "possible_slots": 35724,
+    "prior_complete_channel_days": 86,
+    "range_a_v": [
+      228,
+      252
+    ],
+    "samples": 33293,
+    "shared_days": 86
+  },
+  "window": {
+    "end": "2026-11-25",
+    "start": "2025-11-26"
+  }
+}

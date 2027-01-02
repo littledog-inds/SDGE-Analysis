@@ -981,6 +981,17 @@ ARTIFACT_RULES = (
           ("lp_info.n_intervals", EQ("<<intervals>>"),
            "interval count of the model window"),
           ("*.n_days", EQ("<<days>>"), "day count of the model window"))
+    + _in("observatory.json",
+          ("window.start", EQ(_S), _WIN), ("window.end", EQ(_E), _WIN),
+          ("meter.intervals", EQ("<<intervals>>"), _WIN),
+          ("solar.gross_recovery.data_through", EQ(_E), _WIN),
+          ("solar.gross_recovery.crossing_date_*", NOT("a computed crossover date"),
+           "bounds from the corrected production history"),
+          ("solar.modeled_*_date", NOT("a computed crossover date"),
+           "cumulative value crosses cost in the corrected history"),
+          ("voltage.first_local_date", EQ("<<svc.start|iso>>"),
+           "the first date of the service study"),
+          ("voltage.last_local_date", EQ(_E), _WIN))
     + _in("portable_equipment.json",
           ("window.window_start", EQ(_S), _WIN),
           ("window.window_end", EQ(_E), _WIN),

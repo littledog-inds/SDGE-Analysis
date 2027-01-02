@@ -44,6 +44,7 @@ SUITES = (
     'test_charge_discharge_distinct_naming', 'test_threeway_production_validation',
     'test_technical_figures', 'test_window_consistency', 'test_model_window',
     'test_fetch_caiso_days',
+    'test_observatory', 'test_observatory_ev', 'test_observatory_solar', 'test_observatory_telemetry',
 )
 REQUEST_ENV = 'SDGE_COVERAGE_REQUEST'
 

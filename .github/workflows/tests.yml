@@ -303,6 +303,14 @@ jobs:
         run: python analysis/test_portable_solar_storage.py
       - name: equipment proxy physics and cost guard tests
         run: python analysis/test_portable_equipment.py
+      - name: test observatory
+        run: python analysis/test_observatory.py
+      - name: test observatory ev
+        run: python analysis/test_observatory_ev.py
+      - name: test observatory solar
+        run: python analysis/test_observatory_solar.py
+      - name: test observatory telemetry
+        run: python analysis/test_observatory_telemetry.py
 
   coverage-runner:
     runs-on: ubuntu-latest
