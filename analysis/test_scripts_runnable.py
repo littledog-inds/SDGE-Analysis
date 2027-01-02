@@ -160,6 +160,7 @@ MANIFEST = {
     # reads. Owns no committed artifact, so "library" -- and importing it must
     # read no file and open no socket, which is what this role asserts.
     "fetch_caiso_days.py": "library",
+    "export_observatory.py": "library",
     "coverage_runner.py": "library",
     "behavior_rebuild.py": "generator",
     "battery_dispatch_policies.py": "generator",

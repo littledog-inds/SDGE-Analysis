@@ -42,6 +42,7 @@
 #   private/1-raw-data/caiso_raw/             (optional) CAISO day-cache; without it
 #                                             carbon_fullyear.py rebuilds exactly from
 #                                             the committed data/caiso_hourly_intensity.csv
+#   private/1-raw-data/energy-observatory/v1.json (when present) frozen supplement
 #   private/1-raw-data/service-telemetry/    (when present) manifest and five frozen CSVs;
 #                                             required by service_voltage.py, not by other
 #                                             studies. Export helpers and secrets stay out.
@@ -2620,31 +2621,43 @@ fi
 # checks manifest schema, row counts, hashes, and CSV content at generation.
 STAGE_SERVICE_TELEMETRY=0
 _SERVICE_TELEMETRY_FILES="manifest.json meter.csv mirror.csv eagle.csv generation.csv weather.csv"
-_telemetry="$SRC/private/1-raw-data/service-telemetry"
-if [ -e "$_telemetry" ] || [ -L "$_telemetry" ]; then
-  STAGE_SERVICE_TELEMETRY=1
+STAGE_OBSERVATORY=0
+_check_snapshot() {
+  local sub="$1" files="$2" _telemetry="$SRC/private/1-raw-data/$1" _file _input _dir _shared
   for _dir in "$SRC/private" "$SRC/private/1-raw-data" "$_telemetry"; do
     if [ -L "$_dir" ] || [ ! -d "$_dir" ]; then
-      _refuse "the service-telemetry source path is not an ordinary directory" \
+      _refuse "the $sub source path is not an ordinary directory" \
         "source:      $_dir" \
         "expected:    real directories, without symbolic links"
     fi
   done
-  for _file in $_SERVICE_TELEMETRY_FILES; do
+  for _file in $files; do
     _input="$_telemetry/$_file"
     if [ -L "$_input" ] || [ ! -f "$_input" ]; then
-      _refuse "a service-telemetry source input is missing or unsafe" \
+      _refuse "a $sub source input is missing or unsafe" \
         "source:      $_input" \
-        "expected:    all six fixed snapshot inputs as ordinary files"
+        "expected:    all fixed snapshot inputs as ordinary files"
     fi
     if ! _shared=$(find "$_input" -type f -links +1 -print); then
-      _refuse "a service-telemetry source link count could not be read" \
+      _refuse "a $sub source link count could not be read" \
         "source:      $_input" "expected:    a readable, singly-named file"
     fi
-    [ -z "$_shared" ] || _refuse "a service-telemetry source input is a hard link" \
+    [ -z "$_shared" ] || _refuse "a $sub source input is a hard link" \
       "source:      $_input" "expected:    a file with exactly one name"
   done
-fi
+}
+for _sub in service-telemetry energy-observatory; do
+  _folder="$SRC/private/1-raw-data/$_sub"
+  if [ -e "$_folder" ] || [ -L "$_folder" ]; then
+    if [ "$_sub" = service-telemetry ]; then
+      _check_snapshot "$_sub" "$_SERVICE_TELEMETRY_FILES"
+      STAGE_SERVICE_TELEMETRY=1
+    else
+      _check_snapshot "$_sub" v1.json
+      STAGE_OBSERVATORY=1
+    fi
+  fi
+done
 
 # ---------------------------------------------------------------------------
 # DESTINATION PATH GUARD (issue #184, adversarial review) -- the guard above
@@ -3203,6 +3216,7 @@ _scanned_subtrees="$_scanned_subtrees sdge-downloads-20261022"
 [ "$HAS_GAS" != True ] || _scanned_subtrees="$_scanned_subtrees gas-bills"
 [ "$STAGE_CAISO" != 1 ] || _scanned_subtrees="$_scanned_subtrees caiso_raw"
 [ "$STAGE_SERVICE_TELEMETRY" != 1 ] || _scanned_subtrees="$_scanned_subtrees service-telemetry"
+[ "$STAGE_OBSERVATORY" != 1 ] || _scanned_subtrees="$_scanned_subtrees energy-observatory"
 for _sub in $_scanned_subtrees; do
   _check_dir_slot "$DST_REAL/private/1-raw-data/$_sub"
   _reject_links_under "$DST_REAL/private/1-raw-data/$_sub"
@@ -3223,6 +3237,9 @@ for _srcfile in "$SRC"/private/1-raw-data/Electric_15_Minute_*.csv \
   [ -e "$_srcfile" ] || continue
   _dst_leaves[${#_dst_leaves[@]}]="$DST_REAL/private/1-raw-data/${_srcfile#"$SRC/private/1-raw-data/"}"
 done
+if [ "$STAGE_OBSERVATORY" = 1 ]; then
+  _dst_leaves[${#_dst_leaves[@]}]="$DST_REAL/private/1-raw-data/energy-observatory/v1.json"
+fi
 if [ "$STAGE_SERVICE_TELEMETRY" = 1 ]; then
   for _file in $_SERVICE_TELEMETRY_FILES; do
     _dst_leaves[${#_dst_leaves[@]}]="$DST_REAL/private/1-raw-data/service-telemetry/$_file"
@@ -3242,6 +3259,15 @@ done
 for _sub in electric-bills gas-bills caiso_raw; do
   _collect_stale_under "$_sub"
 done
+_obs_dst="$DST_REAL/private/1-raw-data/energy-observatory"
+if [ "$STAGE_OBSERVATORY" != 1 ]; then
+  _collect_stale_under "energy-observatory"
+elif [ -d "$_obs_dst" ]; then
+  for _entry in "$_obs_dst"/* "$_obs_dst"/.[!.]* "$_obs_dst"/..?*; do
+    [ -e "$_entry" ] || [ -L "$_entry" ] || continue
+    [ "${_entry##*/}" = v1.json ] || _note_stale "private/1-raw-data/energy-observatory/${_entry##*/}"
+  done
+fi
 # Only the six frozen inputs belong to this managed snapshot. A helper or
 # credential already at the destination is never adopted, copied, or removed.
 _telemetry_dst="$DST_REAL/private/1-raw-data/service-telemetry"
@@ -3708,10 +3734,10 @@ _copy_subtree_skipping_os_metadata() {   # $1 = subtree name under private/1-raw
   done < <(find "$src_dir" -mindepth 1 -print0)
 }
 
-_copy_service_telemetry() {   # $1 = fixed subtree name
+_copy_service_telemetry() {   # $1 = fixed subtree name, $2 = fixed filenames
   local sub="$1" file
   mkdir -- "$_STAGE_RAW/$sub" || _copy_failed "private/1-raw-data/$sub"
-  for file in $_SERVICE_TELEMETRY_FILES; do
+  for file in $2; do
     cp -P -- "$SRC/private/1-raw-data/$sub/$file" "$_STAGE_RAW/$sub/$file" \
       || _copy_failed "private/1-raw-data/$sub/$file"
   done
@@ -3757,7 +3783,10 @@ if [ "$STAGE_CAISO" = 1 ]; then
 fi
 
 if [ "$STAGE_SERVICE_TELEMETRY" = 1 ]; then
-  _copy_service_telemetry "service-telemetry"
+  _copy_service_telemetry "service-telemetry" "$_SERVICE_TELEMETRY_FILES"
+fi
+if [ "$STAGE_OBSERVATORY" = 1 ]; then
+  _copy_service_telemetry "energy-observatory" v1.json
 fi
 
 # THE RENAME PHASE. Every copy has landed; from here each step moves a whole

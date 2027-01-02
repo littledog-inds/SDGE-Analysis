@@ -4590,7 +4590,7 @@ def case_real_archive_stage_script_produces_every_required_path():
             for name in referenced:
                 if name in OPTIONAL_NOT_STAGED:
                     continue
-                if name == "service-telemetry" and not (src / "private" / "1-raw-data" / name).exists():
+                if name in ("service-telemetry", "energy-observatory") and not (src / "private" / "1-raw-data" / name).exists():
                     continue
                 if name == "gas-bills" and not source_has_gas_bills:
                     continue
@@ -4615,6 +4615,27 @@ def _synthetic_service_telemetry(src):
     for name in _SERVICE_TELEMETRY_FILES:
         (directory / name).write_text(f"synthetic snapshot {name}\n")
     return directory
+
+
+@case
+def case_observatory_stages_only_the_frozen_export():
+    with tempfile.TemporaryDirectory() as td:
+        src = _synthetic_src(td, "household:\n  has_gas: false\n", False)
+        raw = src / "private" / "1-raw-data" / "energy-observatory"
+        raw.mkdir()
+        (raw / "v1.json").write_text("{}")
+        (raw / "other.csv").write_text("unmanaged")
+        with _linked_worktree(td) as dst:
+            result = _run_script(src, dst, cwd=src, timeout=120)
+            assert result.returncode == 0, result.stderr
+            target = dst / raw.relative_to(src)
+            assert list(target.iterdir()) == [target / "v1.json"]
+            assert (target / "v1.json").read_text() == "{}"
+            assert not os.path.samefile(target / "v1.json", raw / "v1.json")
+            (raw / "v1.json").rename(raw / "hold")
+            (raw / "v1.json").symlink_to(raw / "hold")
+            assert _run_script(src, dst, cwd=src, timeout=120).returncode != 0
+            assert (target / "v1.json").read_text() == "{}"
 
 
 @case
