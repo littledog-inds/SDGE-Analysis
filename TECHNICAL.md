@@ -6640,6 +6640,48 @@ or arbitrary files beside them. Manifest content and hash checks belong to the g
 not the copy operation. The public source and measurement discussion appears in
 [research/service-voltage.md](research/service-voltage.md).
 
+### 3.34 Check the model against energy-observatory
+
+SDG&E supplies the import and export readings for billing. The private snapshot
+adds charge times, corrected daily solar totals, panel yields and line voltage.
+The export uses the home charging rules from a trusted energy-observatory checkout.
+It reads all tables in one read-only transaction.
+
+1. Set `OBS_PYTHON` to the Python interpreter for energy-observatory.
+   Set `OBS_CHECKOUT` to its clean checkout and `OBS_CONFIG` to its configuration directory.
+2. From the SDGE-Analysis root, freeze the inputs once.
+   Skip this step if `stage-private-data.sh` already copied the snapshot.
+
+   ```sh
+   "$OBS_PYTHON" analysis/export_observatory.py "$OBS_CHECKOUT" --config-dir "$OBS_CONFIG"
+   ```
+
+3. With the utility files staged, run the comparison offline.
+
+   ```sh
+   (cd private/verify && ../../.venv/bin/python ../../analysis/observatory.py)
+   ```
+
+The exporter refuses to replace `private/1-raw-data/energy-observatory/v1.json`.
+Keep that file private. [The aggregate results](data/observatory.json) include
+the source revision and snapshot digest. A fresh database query can change after
+a repair. Use the frozen file to reproduce a result.
+
+The meter check compares each channel in watt-hours. It combines repeated local
+times only for that comparison. The bill keeps both readings in order.
+The EV test admits a whole detected quarter if it overlaps a home charge.
+It repeats the test with a quarter of an hour on each side. Both tests preserve
+existing charger use in the destination intervals. Each run shifts charging first,
+dispatches the battery next and prices the combined load once.
+
+The solar check reruns the lifetime model with corrected daily production.
+Its annual table separates changes in source history from corrections within
+that history. The partial solar series separates Sense estimates from other
+estimates. It does not replace the production profile for battery dispatch.
+Panel comparisons use complete days with positive peer medians. The voltage
+check uses the line channel alone and excludes mirror readings on the day
+the channel definitions changed.
+
 ---
 
 ## 4. Battery simulation methodology
@@ -7076,7 +7118,7 @@ change to the method. No published figure depends on those digits.
 
 The [test workflow](.github/workflows/tests.yml) runs without the household archive.
 To see which calculations it checks, open [the generator tests](analysis/test_scripts_runnable.py).
-They assign each of the 41 generators to `CI_RUNNABLE` or `NEEDS_PRIVATE_ARCHIVE`.
+They assign each of the 42 generators to `CI_RUNNABLE` or `NEEDS_PRIVATE_ARCHIVE`.
 For the second group, `VERIFIED_ELSEWHERE_IN_CI` lists the cases that run in other CI jobs.
 `case_every_generator_is_covered_by_one_of_the_two_tiers` checks the assignments.
 `case_verified_elsewhere_mapping_is_real_and_wired_into_ci` checks that the other tests
@@ -7093,7 +7135,7 @@ run in CI.
   this: 96-slot/DST-adjusted days, an EV session signature, a solar shape). **CI verifies
   their main computational path directly**, with no skip path at all
   (`case_the_ci_tier_cannot_skip`).
-- **`NEEDS_PRIVATE_ARCHIVE` (25 generators)** need an input that shared fixture cannot
+- **`NEEDS_PRIVATE_ARCHIVE` (26 generators)** need an input that shared fixture cannot
   supply (a bill-PDF corpus, a SAM-8760 pair, a monitoring production history, or a
   fail-closed tie-out against a real-year-derived committed artifact that a synthetic run
   must legitimately fail). Before issue #44, CI's only exercise of these was
@@ -7109,7 +7151,7 @@ run in CI.
   fresh archive-free root (the real `analysis/` + the real committed `data/`, no
   `private/` anywhere) and runs every claimed case there, failing if any of them skips.
   The count as of this commit:
-  - **11 of 25 have computational coverage in CI**, each by its own dedicated test file whose
+  - **11 of 26 have computational coverage in CI**, each by its own dedicated test file whose
     claimed case that mechanical check confirmed runs to a pass with no private archive
     present:
     - `service_headroom.py` (`test_service_headroom.py`, pre-existing).
@@ -7138,8 +7180,11 @@ run in CI.
       charge limits, exports and the exclusion of free changes from hardware savings.
     - `service_voltage.py` tests synthetic telemetry, the production model and
       rejection of missing references and changed inputs.
-  - **14 of 25 lack this archive-free integration coverage.** Per generator, what was
+  - **15 of 26 lack this archive-free integration coverage.** Per generator, what was
     checked before concluding this:
+    - `observatory.py` needs a frozen export that agrees with both utility meter
+      channels. CI checks the separate calculations on synthetic inputs. Only the
+      local run checks the full export against the report.
     - `marginal_capacity_value.py` (issue #190) — **assessed, not attempted.** It needs
       both SAM 8760 exports and the raw Green Button file to derive the hourly production
       it scales, and it refuses to price anything until that derived series reproduces
@@ -7184,7 +7229,7 @@ run in CI.
       SAM/monitoring or gas inputs and their derived evidence. The portable study's
       integration does not establish archive-free coverage for those generators.
 - **Local reproduction.** The real archive check in `test_scripts_runnable.py`
-  compares 45 committed outputs from 39 generators byte for byte. Run it from the
+  compares 46 committed outputs from 40 generators byte for byte. Run it from the
   repository root with the private archive staged. The other two generators have
   different outputs. `analyze.py` writes ignored files. For the seven remaining outputs, run
   `./.venv/bin/python analysis/dry_run.py analysis/parse_bills.py --check`.
